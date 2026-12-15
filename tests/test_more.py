@@ -118,6 +118,45 @@ class ChunkedTests(TestCase):
             ValueError, "n must not be None when using strict mode.", f
         )
 
+    def test_drop_last_partial(self):
+        self.assertEqual(
+            list(mi.chunked(range(5), 2, drop_last=True)), [[0, 1], [2, 3]]
+        )
+
+    def test_drop_last_exact_multiple(self):
+        self.assertEqual(
+            list(mi.chunked(range(4), 2, drop_last=True)), [[0, 1], [2, 3]]
+        )
+
+    def test_drop_last_short_input(self):
+        self.assertEqual(list(mi.chunked(range(1), 2, drop_last=True)), [])
+
+    def test_drop_last_no_fixed_size(self):
+        self.assertEqual(
+            list(mi.chunked(range(3), None, drop_last=True)), [[0, 1, 2]]
+        )
+
+    def test_drop_last_is_lazy(self):
+        consumed = []
+
+        def source():
+            for item in range(5):
+                consumed.append(item)
+                yield item
+
+        chunks = mi.chunked(source(), 2, drop_last=True)
+        self.assertEqual(consumed, [])
+        self.assertEqual(next(chunks), [0, 1])
+        self.assertEqual(consumed, [0, 1])
+        self.assertEqual(next(chunks), [2, 3])
+        self.assertEqual(consumed, [0, 1, 2, 3])
+        self.assertEqual(list(chunks), [])
+        self.assertEqual(consumed, [0, 1, 2, 3, 4])
+
+    def test_drop_last_conflicts_with_strict(self):
+        with self.assertRaises(ValueError):
+            list(mi.chunked([], 2, True, drop_last=True))
+
 
 class FirstTests(TestCase):
     def test_many(self):

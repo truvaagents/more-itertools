@@ -212,13 +212,13 @@ except ImportError:  # pragma: no cover
         return fsum(chain.from_iterable(map(dl_mul, p, q)))
 
 
-def chunked(iterable, n, strict=False):
+def chunked(iterable, n, strict=False, *, drop_last=False):
     """Break *iterable* into lists of length *n*:
 
         >>> list(chunked([1, 2, 3, 4, 5, 6], 3))
         [[1, 2, 3], [4, 5, 6]]
 
-    By the default, the last yielded list will have fewer than *n* elements
+    By default, the last yielded list will have fewer than *n* elements
     if the length of *iterable* is not divisible by *n*:
 
         >>> list(chunked([1, 2, 3, 4, 5, 6, 7, 8], 3))
@@ -230,7 +230,18 @@ def chunked(iterable, n, strict=False):
     ``True``, then ``ValueError`` will be raised before the last
     list is yielded.
 
+    If *drop_last* is ``True``, a partial final list is discarded, but all
+    full lists are yielded:
+
+        >>> list(chunked([1, 2, 3, 4, 5, 6, 7, 8], 3, drop_last=True))
+        [[1, 2, 3], [4, 5, 6]]
+
+    When *n* is ``None``, *drop_last* has no effect. Setting both *strict*
+    and *drop_last* to ``True`` raises ``ValueError``.
+
     """
+    if drop_last and strict:
+        raise ValueError('strict and drop_last cannot both be True.')
     if n is not None and n < 0:
         raise ValueError('n must be at least 0')
 
@@ -246,6 +257,8 @@ def chunked(iterable, n, strict=False):
                 yield chunk
 
         return ret()
+    elif drop_last and n is not None:
+        return takewhile(lambda chunk: len(chunk) == n, iterator)
     else:
         return iterator
 
